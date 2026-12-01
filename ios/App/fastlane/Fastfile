@@ -1,0 +1,50 @@
+default_platform(:ios)
+
+platform :ios do
+  lane :beta do
+    api_key = app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_content: ENV["ASC_KEY_P8"],
+      in_house: false
+    )
+
+    # Make sure the bundle ID exists with Push + Sign in with Apple enabled
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key: ENV["ASC_KEY_P8"]
+    )
+    bid = Spaceship::ConnectAPI::BundleId.find("qa.rafeeqak.app") ||
+          Spaceship::ConnectAPI::BundleId.create(name: "Rafeeqak", identifier: "qa.rafeeqak.app", platform: "IOS")
+    [Spaceship::ConnectAPI::BundleIdCapability::Type::PUSH_NOTIFICATIONS,
+     Spaceship::ConnectAPI::BundleIdCapability::Type::APPLE_ID_AUTH].each do |cap|
+      begin
+        bid.create_capability(cap)
+      rescue => e
+        UI.message("capability #{cap}: #{e.message}")
+      end
+    end
+
+    team_id = ENV["APPLE_TEAM_ID"]
+    update_code_signing_settings(path: "App.xcodeproj", use_automatic_signing: true, team_id: team_id)
+
+    latest = latest_testflight_build_number(api_key: api_key, app_identifier: "qa.rafeeqak.app", initial_build_number: 0)
+    increment_build_number(xcodeproj: "App.xcodeproj", build_number: latest + 1)
+
+    key_path = File.expand_path("../asc_key.p8", __dir__)
+    File.write(key_path, ENV["ASC_KEY_P8"])
+
+    build_app(
+      workspace: "App.xcworkspace",
+      scheme: "App",
+      configuration: "Release",
+      export_method: "app-store",
+      export_team_id: team_id,
+      xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{key_path} -authenticationKeyID #{ENV['ASC_KEY_ID']} -authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']} DEVELOPMENT_TEAM=#{team_id}",
+      export_xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{key_path} -authenticationKeyID #{ENV['ASC_KEY_ID']} -authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']}",
+      output_directory: "build",
+      output_name: "Rafeeqak.ipa"
+    )
+
+    upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+  end
+end

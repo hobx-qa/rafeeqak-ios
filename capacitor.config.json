@@ -1,0 +1,14 @@
+{
+  "appId": "qa.rafeeqak.app",
+  "appName": "رفيقك للتصوير",
+  "webDir": "www",
+  "server": {
+    "url": "https://rafeeqak.qa/",
+    "allowNavigation": ["rafeeqak.qa", "*.rafeeqak.qa", "*.supabase.co", "accounts.google.com", "appleid.apple.com"]
+  },
+  "ios": { "contentInset": "never", "backgroundColor": "#0A0A0B", "scheme": "Rafeeqak", "limitsNavigationsToAppBoundDomains": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#0A0A0B", "showSpinner": false },
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}
