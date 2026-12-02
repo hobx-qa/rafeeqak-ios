@@ -19,6 +19,17 @@ workflows:
         script: npx cap sync ios
       - name: Pods
         script: cd ios/App && pod install
+      - name: Enable app capabilities (Push, Sign in with Apple)
+        script: |
+          set -x
+          app-store-connect bundle-ids create "$BUNDLE_ID" --name "Rafeeqak" --platform IOS || true
+          BID=$(app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json | jq -r '.[0].id')
+          echo "Bundle ID resource: $BID"
+          app-store-connect bundle-ids enable-capabilities "$BID" --capability PUSH_NOTIFICATIONS APPLE_ID_AUTH || app-store-connect bundle-ids enable-capabilities --help
+          # remove old App Store profiles so a new one with the capabilities is created
+          for P in $(app-store-connect profiles list --profile-type IOS_APP_STORE --json | jq -r '.[] | select(.attributes.name | test("rafeeqak"; "i")) | .id'); do
+            app-store-connect profiles delete "$P" || true
+          done
       - name: Fetch or create signing files
         script: |
           keychain initialize
@@ -36,6 +47,7 @@ workflows:
           xcode-project build-ipa --workspace App.xcworkspace --scheme App
     artifacts:
       - ios/App/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
