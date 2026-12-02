@@ -8,9 +8,10 @@ workflows:
     environment:
       node: 22
       xcode: latest
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: qa.rafeeqak.app
+      groups:
+        - ios_signing # CERTIFICATE_PRIVATE_KEY
+      vars:
+        BUNDLE_ID: qa.rafeeqak.app
     scripts:
       - name: Install Capacitor
         script: npm ci || npm install
@@ -18,6 +19,13 @@ workflows:
         script: npx cap sync ios
       - name: Pods
         script: cd ios/App && pod install
+      - name: Fetch or create signing files
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
       - name: Use signing profiles
         script: xcode-project use-profiles
       - name: Build number
