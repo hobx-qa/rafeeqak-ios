@@ -19,13 +19,13 @@ workflows:
         script: npx cap sync ios
       - name: Pods
         script: cd ios/App && pod install
-      - name: Enable app capabilities (Push, Sign in with Apple)
+      - name: Enable app capabilities (Push)
         script: |
           set -x
           app-store-connect bundle-ids create "$BUNDLE_ID" --name "Rafeeqak" --platform IOS || true
           BID=$(app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json | jq -r '.[0].id')
           echo "Bundle ID resource: $BID"
-          app-store-connect bundle-ids enable-capabilities "$BID" --capability "Push Notifications" "Sign In with Apple"
+          app-store-connect bundle-ids enable-capabilities "$BID" --capability "Push Notifications"
           # Apple invalidates old profiles when capabilities change, so a new one is created next step
       - name: Fetch or create signing files
         script: |
