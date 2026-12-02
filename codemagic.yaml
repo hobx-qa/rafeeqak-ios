@@ -25,11 +25,8 @@ workflows:
           app-store-connect bundle-ids create "$BUNDLE_ID" --name "Rafeeqak" --platform IOS || true
           BID=$(app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json | jq -r '.[0].id')
           echo "Bundle ID resource: $BID"
-          app-store-connect bundle-ids enable-capabilities "$BID" --capability PUSH_NOTIFICATIONS APPLE_ID_AUTH || app-store-connect bundle-ids enable-capabilities --help
-          # remove old App Store profiles so a new one with the capabilities is created
-          for P in $(app-store-connect profiles list --profile-type IOS_APP_STORE --json | jq -r '.[] | select(.attributes.name | test("rafeeqak"; "i")) | .id'); do
-            app-store-connect profiles delete "$P" || true
-          done
+          app-store-connect bundle-ids enable-capabilities "$BID" --capability "Push Notifications" "Sign In with Apple"
+          # Apple invalidates old profiles when capabilities change, so a new one is created next step
       - name: Fetch or create signing files
         script: |
           keychain initialize
