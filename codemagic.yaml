@@ -7,7 +7,7 @@ workflows:
       app_store_connect: Rafeeqak ASC
     environment:
       node: 22
-      xcode: latest
+      xcode: 27.0
       groups:
         - ios_signing # CERTIFICATE_PRIVATE_KEY
       vars:
