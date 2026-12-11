@@ -17,6 +17,13 @@ workflows:
         script: npm ci || npm install
       - name: Sync iOS project
         script: npx cap sync ios
+      - name: Bundle Rafeeqak notification tone (rafeeqak.caf)
+        script: |
+          set -e
+          curl -fsSL -A "Mozilla/5.0 Codemagic" -o /tmp/rafeeqak.mp3 "https://rafeeqak.qa/snd/rafeeqak.mp3"
+          echo "398dce9cbda05bf6a80fa51f2ce4bce456e895a109823bd5435d3b8b9ca6b315  /tmp/rafeeqak.mp3" | shasum -a 256 -c -
+          afconvert -f caff -d LEI16@44100 -c 1 /tmp/rafeeqak.mp3 ios/App/App/rafeeqak.caf
+          afinfo ios/App/App/rafeeqak.caf
       - name: Pods
         script: cd ios/App && pod install
       - name: Enable app capabilities (Push + Sign in with Apple)
